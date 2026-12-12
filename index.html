@@ -137,11 +137,11 @@ footer{text-align:center;color:var(--dim);font-size:.68rem;padding:20px;line-hei
       <div class="wxhero" id="wxHero"></div>
       <h2>Condições agora <small id="nowStamp"></small></h2><div class="cards" id="nowCards"></div>
     </section>
-    <section id="fcst"><h2>Previsão 7 dias <small>vento em nós · horas ímpares como no Windguru</small>
+    <section id="fcst"><h2>Previsão 7 dias <small>vento em nós · horas ímpares como no Windguru<span id="runInfo"></span></small>
       <select id="modelSel" onchange="setModel()" style="margin-left:auto;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.75rem">
         <option value="best_match">Melhor modelo (auto)</option>
         <option value="gfs_seamless">GFS 13 km (= Windguru GFS 13)</option>
-        <option value="ecmwf_ifs025">ECMWF IFS</option>
+        <option value="ecmwf_ifs">ECMWF IFS 9 km (= Windguru IFS-HRES 9)</option>
         <option value="icon_seamless">ICON (DWD)</option>
       </select>
       <select id="cellSel" onchange="setCell()" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.75rem">
@@ -229,6 +229,18 @@ footer{text-align:center;color:var(--dim);font-size:.68rem;padding:20px;line-hei
 /* ---------- estado ---------- */
 let loc = JSON.parse(localStorage.getItem('pn_loc')||'null');
 let model = localStorage.getItem('pn_model')||'best_match';
+if(model==='ecmwf_ifs025'){model='ecmwf_ifs';localStorage.setItem('pn_model',model);} /* 25 km -> 9 km (12/12/2026) */
+/* rodada do modelo: metadado público do Open-Meteo; 'best_match' mistura modelos, então não mostra */
+const RUN_DOMAIN={gfs_seamless:'ncep_gfs013',ecmwf_ifs:'ecmwf_ifs',icon_seamless:'dwd_icon'};
+async function loadRun(){
+  const el=$('runInfo');if(!el)return;el.textContent='';
+  const d=RUN_DOMAIN[model];if(!d)return;
+  try{const r=await fetch(`https://api.open-meteo.com/data/${d}/static/meta.json`);const j=await r.json();
+    if(!j.last_run_initialisation_time)return;
+    const t=new Date(j.last_run_initialisation_time*1000);
+    el.textContent=` · rodada ${String(t.getUTCDate()).padStart(2,'0')}/${String(t.getUTCMonth()+1).padStart(2,'0')} ${String(t.getUTCHours()).padStart(2,'0')} UTC`;
+  }catch(e){}
+}
 function setModel(){model=$('modelSel').value;localStorage.setItem('pn_model',model);loadAll();}
 /* célula padrão = 'land' (padrão do Open-Meteo). No GFS a rajada vem da grade de 25 km
    (o Open-Meteo não tem rajada na grade de 13 km); com 'nearest' o ponto de 25 km pode cair
@@ -386,7 +398,7 @@ async function loadAll(){
     localStorage.setItem('pn_loc',JSON.stringify(loc));
     localStorage.setItem('pn_cache',JSON.stringify({FC,MR,when:Date.now(),loc}));
     lastLoad=Date.now();
-    render();
+    render();loadRun();
   }catch(e){
     const c=JSON.parse(localStorage.getItem('pn_cache')||'null');
     if(c&&c.loc.name===loc.name){FC=c.FC;MR=c.MR;render();
