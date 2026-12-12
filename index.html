@@ -140,18 +140,19 @@ footer{text-align:center;color:var(--dim);font-size:.68rem;padding:20px;line-hei
     <section id="fcst"><h2>Previsão 7 dias <small>vento em nós · horas ímpares como no Windguru</small>
       <select id="modelSel" onchange="setModel()" style="margin-left:auto;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.75rem">
         <option value="best_match">Melhor modelo (auto)</option>
-        <option value="gfs_seamless">GFS (= Windguru padrão)</option>
+        <option value="gfs_seamless">GFS 13 km (= Windguru GFS 13)</option>
         <option value="ecmwf_ifs025">ECMWF IFS</option>
         <option value="icon_seamless">ICON (DWD)</option>
       </select>
       <select id="cellSel" onchange="setCell()" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.75rem">
+        <option value="land">Célula: terra (padrão)</option>
         <option value="nearest">Célula: mais próxima</option>
         <option value="sea">Célula: mar</option>
-        <option value="land">Célula: terra</option>
       </select></h2>
       <div class="tblwrap"><table class="wg" id="wgTable"></table></div>
       <div class="panel" style="margin-top:10px"><canvas id="windChart" height="150"></canvas></div>
-      <p class="note"><a id="rawLink" href="#" target="_blank" style="color:var(--acc)">ver dados brutos da API ↗</a> — útil para comparar com outras fontes.</p>
+      <p class="note"><a id="rawLink" href="#" target="_blank" style="color:var(--acc)">ver dados brutos da API ↗</a> — útil para comparar com outras fontes.<br>
+      <small>No GFS, a rajada vem da grade de 25 km (o vento é da de 13 km). O período de onda é o médio; o Windguru mostra o de pico, que costuma ser maior.</small></p>
     </section>
     <section id="tide"><h2>Maré <small>altura vs. nível médio (modelo global)</small></h2>
       <div class="panel"><canvas id="tideChart" height="150"></canvas></div>
@@ -229,8 +230,13 @@ footer{text-align:center;color:var(--dim);font-size:.68rem;padding:20px;line-hei
 let loc = JSON.parse(localStorage.getItem('pn_loc')||'null');
 let model = localStorage.getItem('pn_model')||'best_match';
 function setModel(){model=$('modelSel').value;localStorage.setItem('pn_model',model);loadAll();}
-let cell = localStorage.getItem('pn_cell')||'nearest';
-function setCell(){cell=$('cellSel').value;localStorage.setItem('pn_cell',cell);loadAll();}
+/* célula padrão = 'land' (padrão do Open-Meteo). No GFS a rajada vem da grade de 25 km
+   (o Open-Meteo não tem rajada na grade de 13 km); com 'nearest' o ponto de 25 km pode cair
+   no mar aberto e a rajada sai quase igual ao vento médio, bem abaixo do Windguru GFS 13.
+   'pn_cell2' descarta a escolha antiga 'nearest' que era o padrão até a v. de 12/12/2026. */
+localStorage.removeItem('pn_cell');
+let cell = localStorage.getItem('pn_cell2')||'land';
+function setCell(){cell=$('cellSel').value;localStorage.setItem('pn_cell2',cell);loadAll();}
 let favs = JSON.parse(localStorage.getItem('pn_favs')||'[]');
 let FC=null, MR=null, tideChart=null, windChart=null, lastLoad=0;
 
